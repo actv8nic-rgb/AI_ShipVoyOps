@@ -8957,16 +8957,21 @@ function calcShipOps(){
   const totVsail = legs.reduce((a,l)=>a+(l.vsail||0),0);
   const totMsail = legs.reduce((a,l)=>a+(l.msail||0),0);
   // Cost uses Adj Use (Port + Sail)
-  const totVadjCost = soAdjBunkerCost(totVuse+totVsail, totVrobs, voyVPrice, avgVPrice);
-  const totMadjCost = soAdjBunkerCost(totMuse+totMsail, totMrobs, voyMPrice, avgMPrice);
+  // Per-line costs first; the bottom line is the SUM of those line items.
+  const legVc = legs.map(l=>soAdjBunkerCost(l.vuse+(l.vsail||0), l.vrobs, voyVPrice, l.vprice>0 ? l.vprice : avgVPrice));
+  const legMc = legs.map(l=>soAdjBunkerCost(l.muse+(l.msail||0), l.mrobs, voyMPrice, l.mprice>0 ? l.mprice : avgMPrice));
+  const totVadjCost = legVc.reduce((a,b)=>a+b,0);
+  const totMadjCost = legMc.reduce((a,b)=>a+b,0);
   set('so-tot-vadj', totVuse.toFixed(2));
   set('so-tot-madj', totMuse.toFixed(2));
   set('so-tot-vsail', totVsail.toFixed(2));
   set('so-tot-msail', totMsail.toFixed(2));
   set('so-tot-vadjcost', fmt(Math.round(totVadjCost)));
   set('so-tot-madjcost', fmt(Math.round(totMadjCost)));
-  setTip('so-tot-vadjcost', soAdjTip('VLSFO', totVrobs, totVuse+totVsail, voyVPrice, avgVPrice, totVadjCost, totVuse, totVsail));
-  setTip('so-tot-madjcost', soAdjTip('MGO', totMrobs, totMuse+totMsail, voyMPrice, avgMPrice, totMadjCost, totMuse, totMsail));
+  { const f=x=>Math.round(x).toLocaleString('en-US');
+    const sumTip=(K,arr,tot)=>`Total Adj ${K} Bunker Use Cost ($) = sum of every line's Adj ${K} Bunker Use Cost: `+(arr.some(c=>Math.round(c)!==0)?arr.filter(c=>Math.round(c)!==0).map(c=>`$${f(c)}`).join(' + '):'$0')+` = $${f(tot)}`;
+    setTip('so-tot-vadjcost', sumTip('VLSFO', legVc, totVadjCost));
+    setTip('so-tot-madjcost', sumTip('MGO', legMc, totMadjCost)); }
   // Bottom-line tooltips: formula + live numbers for every Bunker ROB total
   { const f2=x=>x.toFixed(2), nz=x=>Math.round(x).toLocaleString('en-US');
     [['v','VLSFO',totVrobs,totVrob,totVbqty,totVuse,totVsail,totVbcost,avgVPrice],['m','MGO',totMrobs,totMrob,totMbqty,totMuse,totMsail,totMbcost,avgMPrice]].forEach(([k,K,robs,rob,bq,use,sail,bc,avgP])=>{
@@ -8983,8 +8988,7 @@ function calcShipOps(){
   legs.forEach((l,i)=>{
     const n = legNums[i];
     const vp = l.vprice>0 ? l.vprice : avgVPrice, mp = l.mprice>0 ? l.mprice : avgMPrice;
-    const vc = soAdjBunkerCost(l.vuse+(l.vsail||0), l.vrobs, voyVPrice, vp);
-    const mc = soAdjBunkerCost(l.muse+(l.msail||0), l.mrobs, voyMPrice, mp);
+    const vc = legVc[i], mc = legMc[i];
     set(`so-l${n}-vadjcost`, fmt(Math.round(vc)));
     set(`so-l${n}-madjcost`, fmt(Math.round(mc)));
     setTip(`so-l${n}-vadjcost`, soAdjTip('VLSFO', l.vrobs, l.vuse+(l.vsail||0), voyVPrice, vp, vc, l.vuse, l.vsail||0));
