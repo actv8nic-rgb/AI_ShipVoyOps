@@ -794,6 +794,10 @@
   .hist-btn-reload:hover{background:rgba(0,212,255,0.15)}
   .hist-btn-del{font-size:11px;font-family:var(--font-num);padding:3px 7px;border-radius:4px;border:1px solid var(--border2);background:transparent;color:var(--text3);cursor:pointer;transition:color 0.2s,background-color 0.2s,border-color 0.2s,opacity 0.2s,box-shadow 0.2s,transform 0.2s}
   .hist-btn-del:hover{border-color:var(--red2);color:var(--red)}
+  #hist-table-wrap td.hist-label{height:1px;padding:3px 4px}
+  #hist-table-wrap .hist-note-wrap{height:100%;display:flex;flex-direction:column;gap:2px}
+  #hist-table-wrap .hist-note-wrap textarea.hist-note-input{flex:1 1 auto;height:auto !important;min-height:46px;overflow:auto;width:100%}
+  #hist-table-wrap .hist-row-note{flex:none;font-size:8px;line-height:1.2;margin-top:0;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   .hist-row-note{display:block;font-size:10px;color:var(--text3);font-family:var(--font-num);margin-top:2px}
   .hist-note-input{background:var(--bg2);border:1px solid var(--border);border-radius:4px;padding:3px 6px;color:var(--text);font-family:var(--font-num);font-size:11px;width:120px}
   .hist-note-input:focus{outline:1px solid var(--cyan3)}
@@ -805,7 +809,7 @@
   .hist-note-expand:hover{background:var(--cyan3);color:#fff;opacity:1}
   .hist-note-wrap textarea.hist-note-input{padding-right:20px}
   #shipops-hist-table-wrap td.hist-label{max-width:200px}
-  #shipops-hist-table-wrap textarea.hist-note-input{width:100%;box-sizing:border-box;resize:none;overflow:hidden;white-space:pre-wrap;word-break:break-word;line-height:1.35;min-height:24px;display:block}
+  #hist-table-wrap textarea.hist-note-input,#shipops-hist-table-wrap textarea.hist-note-input{width:100%;box-sizing:border-box;resize:none;overflow:hidden;white-space:pre-wrap;word-break:break-word;line-height:1.35;min-height:24px;display:block}
   #hist-table-wrap td.hist-label .hist-note-input,#shipops-hist-table-wrap td.hist-label .hist-note-input{width:100%;box-sizing:border-box}
   .hist-reload-flash{animation:flashGreen 0.5s ease}
   @keyframes histPop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
@@ -9597,7 +9601,7 @@ function reloadFromShipOpsHistory(id){
     if(tceEl){ tceEl.classList.add('hist-reload-flash'); setTimeout(()=>tceEl.classList.remove('hist-reload-flash'),600); }
   }, 100);
 }
-function _svoGrow(t){ t.style.height='auto'; if(t.scrollHeight>0) t.style.height=t.scrollHeight+'px'; }
+function _svoGrow(t){ if(t.closest('#hist-table-wrap')) return; t.style.height='auto'; if(t.scrollHeight>0) t.style.height=t.scrollHeight+'px'; }
 function renderShipOpsHistory(){
   const arr = shipOpsHistLoad();
   const empty = document.getElementById('shipops-hist-empty');
@@ -14880,11 +14884,10 @@ function renderHistory(){
       <td style="font-family:var(--font-num);font-weight:600;white-space:nowrap;color:var(--cyan)">${_esc(e.voycalcId||'—')}</td>
       <td class="hist-date" data-sort="${dt.getTime()}">${dateStr}<br><span style="font-size:10px;color:var(--text3)">${timeStr}</span></td>
       <td class="hist-label">
-        <input class="hist-note-input" type="text" placeholder="Add note…" value="${e.note||''}"
+        <div class="hist-note-wrap"><textarea class="hist-note-input" rows="1" placeholder="Add note…"
           onclick="event.stopPropagation()"
           onchange="updateHistNote(${e.id},this.value)"
-          oninput="updateHistNote(${e.id},this.value)"/>
-        <span class="hist-row-note">${e.cargoNames}</span>
+          oninput="updateHistNote(${e.id},this.value);_svoGrow(this)">${_esc(e.note||'')}</textarea><button type="button" class="hist-note-expand" onclick="event.stopPropagation()" title="Open the note in a resizable editor window" aria-label="Open note editor"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button><span class="hist-row-note" title="${_esc(e.cargoNames||'')}">${e.cargoNames}</span></div>
       </td>
       <td class="hist-case" style="text-align:right;font-weight:600;color:var(--green)" title="${_esc(caseLabels[e.case]||e.case)}">${_esc(e.tceTc||'—')}${e.tceTc?'<span style="font-size:9px;color:var(--text3);font-weight:400">/day</span>':''}</td>
       <td>${_esc(e.idNo||'—')}</td>
@@ -14900,6 +14903,7 @@ function renderHistory(){
       </td>
     </tr>`;
   }).join('');
+  tbody.querySelectorAll('textarea.hist-note-input').forEach(_svoGrow);
 }
 
 // ══════════════════════════════════════════════════════
