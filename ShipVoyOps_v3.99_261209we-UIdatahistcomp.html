@@ -800,6 +800,11 @@
   /* Data History Label / Note column: input fills the whole cell */
   #hist-table-wrap td.hist-label{min-width:240px}
   #shipops-hist-table-wrap td.hist-label{min-width:130px;width:150px;max-width:180px}
+  .hist-note-wrap{position:relative}
+  .hist-note-expand{position:absolute;top:3px;right:3px;background:transparent;border:none;border-radius:3px;color:var(--text3);cursor:pointer;line-height:0;padding:2px;opacity:.75}
+  .hist-note-expand:hover{background:var(--cyan3);color:#fff;opacity:1}
+  .hist-note-wrap textarea.hist-note-input{padding-right:20px}
+  #shipops-hist-table-wrap td.hist-label{max-width:200px}
   #shipops-hist-table-wrap textarea.hist-note-input{width:100%;box-sizing:border-box;resize:none;overflow:hidden;white-space:pre-wrap;word-break:break-word;line-height:1.35;min-height:24px;display:block}
   #hist-table-wrap td.hist-label .hist-note-input,#shipops-hist-table-wrap td.hist-label .hist-note-input{width:100%;box-sizing:border-box}
   .hist-reload-flash{animation:flashGreen 0.5s ease}
@@ -8233,6 +8238,8 @@ Dataloy proxy:  {proxy}/route/route?point=[lat,lon]&amp;point=…&amp;block_sc=t
     ta.focus(); try{ ta.setSelectionRange(ta.value.length, ta.value.length); }catch(_){}
   }
   document.addEventListener('click', e => {
+    const xb = e.target.closest && e.target.closest('button.hist-note-expand');
+    if(xb){ const ta = xb.parentNode.querySelector('.hist-note-input'); if(ta && !ta.readOnly && !ta.disabled) openNoteEditor(ta); return; }
     const inp = e.target.closest && e.target.closest('input.hist-note-input');
     if(!inp || inp.readOnly || inp.disabled) return;
     openNoteEditor(inp);
@@ -9612,10 +9619,10 @@ function renderShipOpsHistory(){
     return `<tr data-id="${e.id}" onclick="reloadFromShipOpsHistory(${e.id})" title="Click to reload this snapshot into the Ship Ops Tracker">
       <td class="hist-date" data-sort="${dt.getTime()}">${dateStr}<br><span style="font-size:10px;color:var(--text3)">${timeStr}</span></td>
       <td class="hist-label">
-        <textarea class="hist-note-input" rows="1" placeholder="Add note…"
+        <div class="hist-note-wrap"><textarea class="hist-note-input" rows="1" placeholder="Add note…"
           onclick="event.stopPropagation()"
           onchange="updateShipOpsHistNote(${e.id},this.value)"
-          oninput="updateShipOpsHistNote(${e.id},this.value);_svoGrow(this)">${_esc(e.note||'')}</textarea>
+          oninput="updateShipOpsHistNote(${e.id},this.value);_svoGrow(this)">${_esc(e.note||'')}</textarea><button type="button" class="hist-note-expand" onclick="event.stopPropagation()" title="Open the note in a resizable editor window" aria-label="Open note editor"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button></div>
       </td>
       <td class="hist-vessel">${_esc(e.vessel||'—')}</td>
       <td>${_esc(e.status||'—')}</td>
